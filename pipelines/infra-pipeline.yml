@@ -1,0 +1,111 @@
+# Runs when Terraform code changes on main
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include: [terraform/*]
+
+parameters:
+  - name: deployProd
+    displayName: Deploy to prod
+    type: boolean
+    default: false
+
+# Our private agents inside the dev spoke VNet
+pool:
+  name: mdp-shopkart-dev-cin
+  demands:
+    - ImageOverride -equals ubuntu-24.04
+
+variables:
+  tfVersion: '1.17.3'
+  tfDir: '$(System.DefaultWorkingDirectory)/terraform'
+
+stages:
+  # ---------- 1. Validate (no Azure login) ----------
+  - stage: Validate
+    jobs:
+      - job: validate
+        steps:
+          - template: templates/terraform-install.yml
+            parameters:
+              version: ${{ variables.tfVersion }}
+          - bash: |
+              terraform fmt -check -recursive
+              terraform init -backend=false
+              terraform validate
+            workingDirectory: $(tfDir)
+            displayName: fmt check + validate
+
+  # ---------- 2. Plan dev ----------
+  - stage: Plan_Dev
+    dependsOn: Validate
+    jobs:
+      - job: plan
+        steps:
+          - template: templates/terraform-install.yml
+            parameters:
+              version: ${{ variables.tfVersion }}
+          - task: AzureCLI@2
+            displayName: Terraform plan (dev)
+            inputs:
+              azureSubscription: sc-shopkart-dev
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              workingDirectory: $(tfDir)
+              inlineScript: |
+                export ARM_CLIENT_ID=$servicePrincipalId
+                export ARM_TENANT_ID=$tenantId
+                export ARM_OIDC_TOKEN=$idToken
+                export ARM_USE_OIDC=true
+                terraform init -input=false -backend-config="key=shopkart-dev.tfstate"
+                terraform plan -input=false -var-file=env/dev.tfvars -out=dev.tfplan
+          - publish: $(tfDir)/dev.tfplan
+            artifact: tfplan-dev
+            displayName: Save plan
+
+  # ---------- 3. Apply dev (main branch only, not PRs) ----------
+  - stage: Apply_Dev
+    dependsOn: Plan_Dev
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - deployment: apply
+        environment: dev
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - template: templates/terraform-install.yml
+                  parameters:
+                    version: ${{ variables.tfVersion }}
+                - task: AzureCLI@2
+                  displayName: Terraform apply (dev)
+                  inputs:
+                    azureSubscription: sc-shopkart-dev
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    addSpnToEnvironment: true
+                    workingDirectory: $(tfDir)
+                    inlineScript: |
+                      export ARM_CLIENT_ID=$servicePrincipalId
+                      export ARM_TENANT_ID=$tenantId
+                      export ARM_OIDC_TOKEN=$idToken
+                      export ARM_USE_OIDC=true
+                      cp $(Pipeline.Workspace)/tfplan-dev/dev.tfplan .
+                      terraform init -input=false -backend-config="key=shopkart-dev.tfstate"
+                      terraform apply -input=false dev.tfplan
+
+  # ---------- 4. Prod (added on Dec 19, stops at the approval gate) ----------
+  - ${{ if eq(parameters.deployProd, true) }}:
+      - stage: Prod_Placeholder
+        dependsOn: Apply_Dev
+        jobs:
+          - deployment: apply
+            environment: prod
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - bash: echo "Prod stages get added on Dec 19"
