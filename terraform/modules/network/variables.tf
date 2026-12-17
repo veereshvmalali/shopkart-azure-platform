@@ -1,0 +1,11 @@
+variable "suffix" { type = string }
+variable "location" { type = string }
+variable "resource_group_name" { type = string }
+variable "address_space" { type = string }
+variable "firewall_private_ip" { type = string }
+variable "hub_vnet_id" { type = string }
+variable "hub_vnet_name" { type = string }
+variable "hub_resource_group_name" { type = string }
+variable "dns_zone_names" { type = list(string) }
+variable "dns_zone_resource_group_name" { type = string }
+variable "tags" { type = map(string) }
