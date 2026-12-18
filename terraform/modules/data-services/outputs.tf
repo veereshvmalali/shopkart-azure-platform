@@ -5,3 +5,4 @@ output "kv_name" { value = azurerm_key_vault.kv.name }
 output "cosmos_account_name" { value = azurerm_cosmosdb_account.cosmos.name }
 output "servicebus_id" { value = azurerm_servicebus_namespace.sb.id }
 output "servicebus_fqdn" { value = "${azurerm_servicebus_namespace.sb.name}.servicebus.windows.net" }
+output "cosmos_account_id" { value = azurerm_cosmosdb_account.cosmos.id }

@@ -55,3 +55,10 @@ resource "azurerm_role_assignment" "makeline_service_kv" {
   role_definition_name = "Key Vault Secrets User"
   principal_id         = azurerm_user_assigned_identity.makeline_service.principal_id
 }
+
+# makeline lists the Cosmos connection string via the Azure API using its identity
+resource "azurerm_role_assignment" "makeline_service_cosmos" {
+  scope                = module.data_services.cosmos_account_id
+  role_definition_name = "DocumentDB Account Contributor"
+  principal_id         = azurerm_user_assigned_identity.makeline_service.principal_id
+}
