@@ -6,3 +6,4 @@ output "acr_login_server" { value = module.data_services.acr_login_server }
 output "key_vault_name" { value = module.data_services.kv_name }
 output "servicebus_fqdn" { value = module.data_services.servicebus_fqdn }
 output "cosmos_account_name" { value = module.data_services.cosmos_account_name }
+output "appgw_public_ip" { value = module.appgw.public_ip }

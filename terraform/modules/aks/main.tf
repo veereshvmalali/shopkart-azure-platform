@@ -102,6 +102,10 @@ resource "azurerm_kubernetes_cluster" "aks" {
     msi_auth_for_monitoring_enabled = true
   }
 
+  ingress_application_gateway {
+    gateway_id = var.appgw_id
+  }
+
   depends_on = [
     azurerm_role_assignment.aks_dns,
     azurerm_role_assignment.aks_vnet,

@@ -15,3 +15,8 @@ variable "node_vm_size" {
   type    = string
   default = "Standard_D2ds_v5"
 }
+
+variable "appgw_id" {
+  type    = string
+  default = null
+}

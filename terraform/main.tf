@@ -55,4 +55,16 @@ module "aks" {
   cluster_admin_object_ids   = var.cluster_admin_object_ids
   cluster_writer_object_ids  = var.cluster_writer_object_ids
   tags                       = local.tags
+  appgw_id                   = module.appgw.appgw_id
+}
+
+module "appgw" {
+  source = "./modules/appgw"
+
+  suffix              = local.suffix
+  location            = var.location
+  resource_group_name = azurerm_resource_group.main.name
+  appgw_subnet_id     = module.network.subnet_ids["appgw"]
+  key_vault_id        = module.data_services.kv_id
+  tags                = local.tags
 }
