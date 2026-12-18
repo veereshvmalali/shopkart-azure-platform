@@ -22,6 +22,7 @@ variables:
   aksName: aks-shopkart-dev-cin
 
 stages:
+  # ---------- 1. Build all images in ACR ----------
   - stage: Build
     jobs:
       - job: build
@@ -40,6 +41,7 @@ stages:
                   az acr build -r $(acrName) -t shopkart/$svc:$(imageTag) src/$svc
                 done
 
+  # ---------- 2. Report Defender vulnerability findings ----------
   - stage: Scan
     dependsOn: Build
     jobs:
@@ -61,6 +63,7 @@ stages:
                   | where severity in ('High','Critical')
                   | summarize findings = count() by severity" -o table
 
+  # ---------- 3. Deploy to dev ----------
   - stage: Deploy_Dev
     dependsOn: Scan
     condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
@@ -78,15 +81,16 @@ stages:
                     azureSubscription: sc-shopkart-dev
                     scriptType: bash
                     scriptLocation: inlineScript
-                    workingDirectory: $(System.DefaultWorkingDirectory)/k8s
                     inlineScript: |
                       set -e
+                      cd $(Build.SourcesDirectory)/k8s
+                      ls
                       sed -i "s/newTag: .*/newTag: \"$(imageTag)\"/" overlays/dev/kustomization.yaml
-                      grep newTag overlays/dev/kustomization.yaml
                       az aks command invoke -g $(aksRg) -n $(aksName) \
                         --command "kubectl apply -k overlays/dev && kubectl get pods -n shopkart" \
                         --file .
 
+  # ---------- 4. Prod (enabled tomorrow) ----------
   - ${{ if eq(parameters.deployProd, true) }}:
       - stage: Prod_Placeholder
         dependsOn: Deploy_Dev
