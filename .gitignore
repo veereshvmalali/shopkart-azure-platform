@@ -150,4 +150,4 @@ custom-values.yaml
 # make binaries
 kind
 kustomize
-kustomization.yaml
+kustomization.yaml!k8s/**/kustomization.yaml
