@@ -1,7 +1,7 @@
 # Default provider = the app subscription (dev or prod)
 provider "azurerm" {
   features {}
-  subscription_id = var.subscription_id
+  subscription_id                 = var.subscription_id
   resource_provider_registrations = "none"
 }
 
@@ -9,7 +9,7 @@ provider "azurerm" {
 provider "azurerm" {
   alias = "hub"
   features {}
-  subscription_id = var.hub_subscription_id
+  subscription_id                 = var.hub_subscription_id
   resource_provider_registrations = "none"
 }
 
@@ -17,6 +17,6 @@ provider "azurerm" {
 provider "azurerm" {
   alias = "management"
   features {}
-  subscription_id = var.management_subscription_id
+  subscription_id                 = var.management_subscription_id
   resource_provider_registrations = "none"
 }

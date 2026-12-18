@@ -35,3 +35,5 @@ data "azurerm_log_analytics_workspace" "central" {
   name                = "log-shopkart-cin"
   resource_group_name = "rg-management-logs-cin"
 }
+
+data "azurerm_client_config" "root" {}
