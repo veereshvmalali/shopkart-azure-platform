@@ -150,4 +150,7 @@ custom-values.yaml
 # make binaries
 kind
 kustomize
-kustomization.yaml!k8s/**/kustomization.yaml
+kustomization.yaml
+
+# ShopKart: our Kustomize files must be tracked
+!k8s/**/kustomization.yaml
