@@ -78,7 +78,7 @@ stages:
                     azureSubscription: sc-shopkart-dev
                     scriptType: bash
                     scriptLocation: inlineScript
-                    workingDirectory: k8s
+                    workingDirectory: $(System.DefaultWorkingDirectory)/k8s
                     inlineScript: |
                       set -e
                       sed -i "s/newTag: .*/newTag: \"$(imageTag)\"/" overlays/dev/kustomization.yaml
