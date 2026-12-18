@@ -2,7 +2,7 @@ trigger:
   branches:
     include: [main]
   paths:
-    include: [src/*, k8s/*]
+    include: [src/*, k8s/*, pipelines/*]
 
 parameters:
   - name: deployProd
