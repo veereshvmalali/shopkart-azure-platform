@@ -1,0 +1,11 @@
+parameters:
+  - name: version
+    type: string
+
+steps:
+  - bash: |
+      curl -sSLo /tmp/tf.zip https://releases.hashicorp.com/terraform/${{ parameters.version }}/terraform_${{ parameters.version }}_linux_amd64.zip
+      mkdir -p $HOME/tfbin
+      unzip -o /tmp/tf.zip -d $HOME/tfbin
+      echo "##vso[task.prependpath]$HOME/tfbin"
+    displayName: Install Terraform ${{ parameters.version }}

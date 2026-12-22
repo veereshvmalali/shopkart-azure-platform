@@ -1,0 +1,10 @@
+variable "suffix" { type = string }
+variable "location" { type = string }
+variable "resource_group_name" { type = string }
+variable "pe_subnet_id" { type = string }
+variable "acr_dns_zone_id" { type = string }
+variable "kv_dns_zone_id" { type = string }
+variable "cosmos_dns_zone_id" { type = string }
+variable "allowed_ip_ranges" { type = list(string) }
+variable "kv_admin_object_ids" { type = list(string) }
+variable "tags" { type = map(string) }
