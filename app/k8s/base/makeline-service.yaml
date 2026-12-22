@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: makeline-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: makeline-service
+  template:
+    metadata:
+      labels:
+        app: makeline-service
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: makeline-service
+      containers:
+        - name: makeline-service
+          image: shopkart/makeline-service
+          ports:
+            - containerPort: 3001
+          env:
+            - name: SERVICEBUS_FQDN
+              valueFrom:
+                configMapKeyRef:
+                  name: shopkart-env
+                  key: SERVICEBUS_FQDN
+            - name: ORDER_QUEUE_HOSTNAME
+              value: "$(SERVICEBUS_FQDN)"
+            - name: ORDER_QUEUE_NAME
+              value: "orders"
+            - name: USE_WORKLOAD_IDENTITY_AUTH
+              value: "true"
+            - name: ORDER_DB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: cosmos-conn
+                  key: ORDER_DB_URI
+            - name: ORDER_DB_NAME
+              value: "orderdb"
+            - name: ORDER_DB_COLLECTION_NAME
+              value: "orders"
+            - name: ORDER_DB_LIST_CONNECTION_STRING_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: shopkart-env
+                  key: ORDER_DB_LIST_CONNECTION_STRING_URL
+          volumeMounts:
+            - name: kv-secrets
+              mountPath: /mnt/secrets-store
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: kv-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: makeline-kv
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: makeline-service
+spec:
+  selector:
+    app: makeline-service
+  ports:
+    - port: 3001
+      targetPort: 3001

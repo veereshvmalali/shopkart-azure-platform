@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shopkart
+resources:
+  - namespace.yaml
+  - order-service.yaml
+  - makeline-service.yaml
+  - product-service.yaml
+  - store-front.yaml
+  - store-admin.yaml
+  - virtual-customer.yaml
+  - virtual-worker.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - ingress.yaml

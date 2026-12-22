@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shopkart-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: shopkart
+      rules:
+        - alert: ShopKartPodNotReady
+          expr: kube_pod_status_ready{namespace="shopkart", condition="false"} == 1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ShopKart pod {{ $labels.pod }} is not ready"
+            description: "Pod {{ $labels.pod }} in namespace shopkart has been not-ready for over 1 minute. Check: kubectl describe pod / kubectl logs --previous."

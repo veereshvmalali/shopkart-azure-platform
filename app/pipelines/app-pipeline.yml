@@ -1,0 +1,104 @@
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include: [src/*, k8s/*, pipelines/*]
+
+parameters:
+  - name: deployProd
+    displayName: Deploy to prod
+    type: boolean
+    default: false
+
+pool:
+  name: mdp-shopkart-dev-cin
+  demands:
+    - ImageOverride -equals ubuntu-24.04
+
+variables:
+  acrName: crshopkartdevcin01
+  imageTag: $(Build.BuildId)
+  aksRg: rg-shopkart-dev-cin
+  aksName: aks-shopkart-dev-cin
+
+stages:
+  # ---------- 1. Build all images in ACR ----------
+  - stage: Build
+    jobs:
+      - job: build
+        timeoutInMinutes: 60
+        steps:
+          - task: AzureCLI@2
+            displayName: ACR build (7 services)
+            inputs:
+              azureSubscription: sc-shopkart-dev
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -e
+                for svc in store-front store-admin order-service product-service makeline-service virtual-customer virtual-worker; do
+                  echo "=== Building $svc:$(imageTag) ==="
+                  az acr build -r $(acrName) -t shopkart/$svc:$(imageTag) src/$svc
+                done
+
+  # ---------- 2. Report Defender vulnerability findings ----------
+  - stage: Scan
+    dependsOn: Build
+    jobs:
+      - job: scan
+        steps:
+          - task: AzureCLI@2
+            displayName: Defender findings (High/Critical)
+            continueOnError: true
+            inputs:
+              azureSubscription: sc-shopkart-dev
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az extension add --name resource-graph --only-show-errors
+                az graph query -q "securityresources
+                  | where type == 'microsoft.security/assessments/subassessments'
+                  | where id contains '/registries/$(acrName)/'
+                  | extend severity = tostring(properties.status.severity)
+                  | where severity in ('High','Critical')
+                  | summarize findings = count() by severity" -o table
+
+  # ---------- 3. Deploy to dev ----------
+  - stage: Deploy_Dev
+    dependsOn: Scan
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - deployment: deploy
+        environment: dev
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: AzureCLI@2
+                  displayName: kubectl apply (dev overlay, new tag)
+                  inputs:
+                    azureSubscription: sc-shopkart-dev
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -e
+                      cd $(Build.SourcesDirectory)/k8s
+                      ls
+                      sed -i "s/newTag: .*/newTag: \"$(imageTag)\"/" overlays/dev/kustomization.yaml
+                      az aks command invoke -g $(aksRg) -n $(aksName) \
+                        --command "kubectl apply -k overlays/dev && kubectl get pods -n shopkart" \
+                        --file .
+
+  # ---------- 4. Prod (enabled tomorrow) ----------
+  - ${{ if eq(parameters.deployProd, true) }}:
+      - stage: Prod_Placeholder
+        dependsOn: Deploy_Dev
+        jobs:
+          - deployment: deploy
+            environment: prod
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - bash: echo "Prod deploy gets added on Dec 19"

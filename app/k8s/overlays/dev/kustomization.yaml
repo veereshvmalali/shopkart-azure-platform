@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shopkart
+
+resources:
+  - ../../base
+  - serviceaccounts.yaml
+  - secretproviderclass.yaml
+
+configMapGenerator:
+  - name: shopkart-env
+    literals:
+      - SERVICEBUS_FQDN=sb-shopkart-dev-cin01.servicebus.windows.net
+      - ORDER_DB_LIST_CONNECTION_STRING_URL=https://management.azure.com/subscriptions/4ed72a3c-863f-4e21-8ef2-db84fa1a5a78/resourceGroups/rg-shopkart-dev-cin/providers/Microsoft.DocumentDB/databaseAccounts/cosmos-shopkart-dev-cin01/listConnectionStrings?api-version=2021-04-15
+
+images:
+  - name: shopkart/order-service
+    newName: crshopkartdevcin01.azurecr.io/shopkart/order-service
+    newTag: v1
+  - name: shopkart/makeline-service
+    newName: crshopkartdevcin01.azurecr.io/shopkart/makeline-service
+    newTag: v1
+  - name: shopkart/product-service
+    newName: crshopkartdevcin01.azurecr.io/shopkart/product-service
+    newTag: v1
+  - name: shopkart/store-front
+    newName: crshopkartdevcin01.azurecr.io/shopkart/store-front
+    newTag: v1
+  - name: shopkart/store-admin
+    newName: crshopkartdevcin01.azurecr.io/shopkart/store-admin
+    newTag: v1
+  - name: shopkart/virtual-customer
+    newName: crshopkartdevcin01.azurecr.io/shopkart/virtual-customer
+    newTag: v1
+  - name: shopkart/virtual-worker
+    newName: crshopkartdevcin01.azurecr.io/shopkart/virtual-worker
+    newTag: v1
